@@ -64,11 +64,18 @@ jobs:
           sed -i "s/versionCode 1/versionCode ${GITHUB_RUN_NUMBER}/; s/versionName \"1.0\"/versionName \"${VERSION}\"/" android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
 
+      - uses: gradle/actions/setup-gradle@v4
+
       - name: Construire l'APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease
+          for i in 1 2 3 4; do
+            ./gradlew assembleRelease --no-daemon && exit 0
+            echo "Essai $i raté (serveur Maven saturé ?), nouvel essai dans $((i*60)) s"
+            sleep $((i*60))
+          done
+          exit 1
 
       - name: Signer l'APK
         env:
